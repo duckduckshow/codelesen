@@ -1,0 +1,1218 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<title>Roblox Quiz – Code lesen (Anfänger)</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<style>
+* { box-sizing: border-box; font-family: system-ui, sans-serif; }
+body {
+  margin: 0;
+  background: #f4f4f4;
+  display: flex;
+  justify-content: center;
+}
+.app {
+  background: white;
+  max-width: 950px;
+  width: 100%;
+  margin: 12px;
+  padding: 12px;
+  border-radius: 8px;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+}
+h1 {
+  text-align: center;
+  font-size: 20px;
+  margin: 6px 0 10px;
+}
+.score {
+  text-align: right;
+  font-size: 12px;
+  color: #555;
+  margin-bottom: 6px;
+}
+.category {
+  font-weight: bold;
+  font-size: 12px;
+  margin-bottom: 4px;
+  color: #444;
+}
+.question {
+  font-weight: 650;
+  margin-bottom: 6px;
+}
+pre {
+  background: #1e1e1e;
+  color: #fff;
+  padding: 10px;
+  border-radius: 8px;
+  font-size: 12px;
+  overflow-x: auto;
+  margin: 8px 0;
+}
+.answers {
+  display: grid;
+  gap: 6px;
+  margin-top: 6px;
+}
+.answer {
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  padding: 8px;
+  background: #fafafa;
+  cursor: pointer;
+}
+.answer:hover { background: #f0f0f0; }
+.answer.correct { background: #d4edda; border-color: #28a745; }
+.answer.wrong { background: #f8d7da; border-color: #dc3545; }
+.answer.disabled { pointer-events: none; opacity: 0.98; }
+
+.feedback {
+  margin-top: 6px;
+  font-weight: bold;
+  min-height: 18px;
+}
+.explain {
+  margin-top: 4px;
+  font-size: 12px;
+  color: #555;
+  min-height: 16px;
+}
+.controls {
+  margin-top: 10px;
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+button {
+  padding: 6px 10px;
+  border: none;
+  border-radius: 8px;
+  background: #007bff;
+  color: white;
+  cursor: pointer;
+}
+button:hover { background: #0062cc; }
+
+.hintBtn{
+  background: transparent;
+  border: 1px solid #ccc;
+  color:#222;
+}
+.hintBtn:hover{
+  background:#efefef;
+}
+.hint{
+  display:none;
+  margin-top: 6px;
+  padding: 8px;
+  border-left: 3px solid #007bff;
+  background:#f5f7ff;
+  border-radius: 8px;
+  font-size: 12px;
+  color:#333;
+}
+.resultBox{
+  margin-top: 12px;
+  padding: 10px;
+  border-radius: 8px;
+  background: #f7f7f7;
+  font-size: 13px;
+}
+</style>
+</head>
+
+<body>
+<div class="app">
+  <h1>Roblox Quiz – Code lesen (Anfänger)</h1>
+  <div class="score" id="score">Punkte: 0</div>
+
+  <div class="category" id="category"></div>
+  <div class="question" id="question"></div>
+
+  <pre id="code" style="display:none;"><code id="codeText"></code></pre>
+
+  <button class="hintBtn" id="hintBtn" style="display:none;">Hinweis anzeigen</button>
+  <div class="hint" id="hint"></div>
+
+  <div class="answers" id="answers"></div>
+  <div class="feedback" id="feedback"></div>
+  <div class="explain" id="explain"></div>
+
+  <div class="controls">
+    <div id="progress"></div>
+    <button onclick="next()">Nächste Frage</button>
+  </div>
+
+  <div class="resultBox" id="resultBox" style="display:none;"></div>
+</div>
+
+<script>
+const questions = [
+  {
+    cat:"print",
+    q:"Welche Geschichte passt zu diesem Code?",
+    code:'print("Hallo")',
+    a:[
+      'Im Output erscheint einmal "Hallo".',
+      'Ein Part wird erstellt.',
+      'Der Spieler springt.',
+      'Es passiert gar nichts.'
+    ],
+    c:0,
+    hint:"print schreibt etwas in den Output.",
+    exp:'print("Hallo") zeigt genau diesen Text im Output an.'
+  },
+  {
+    cat:"Variablen",
+    q:"Was passiert hier?",
+    code:'local name = "Alex"\nprint(name)',
+    a:[
+      'Im Output steht Alex.',
+      'Der Name des Spielers wird automatisch geändert.',
+      'Es wird ein NPC namens Alex erstellt.',
+      'Die Variable verschwindet sofort.'
+    ],
+    c:0,
+    hint:"Die Variable speichert einen Text.",
+    exp:"name speichert den Text Alex, danach wird er ausgegeben."
+  },
+  {
+    cat:"Zahlen",
+    q:"Was passiert hier?",
+    code:"local punkte = 5\nprint(punkte)",
+    a:[
+      'Im Output steht 5.',
+      'Es werden 5 Parts erstellt.',
+      'Der Spieler verliert 5 Leben.',
+      'Der Code stoppt mit Fehler.'
+    ],
+    c:0,
+    hint:"Die Zahl wird nur gespeichert und ausgegeben.",
+    exp:"Die Variable punkte hat den Wert 5 und wird ausgegeben."
+  },
+  {
+    cat:"Rechnen",
+    q:"Was beschreibt der Code am besten?",
+    code:"local x = 2 + 3\nprint(x)",
+    a:[
+      'Es wird 5 ausgegeben.',
+      'Es wird 2 und 3 getrennt ausgegeben.',
+      'Es wird ein Fehler erzeugt.',
+      'x bleibt leer.'
+    ],
+    c:0,
+    hint:"2 + 3 ergibt 5.",
+    exp:"Die Rechnung wird zuerst berechnet, dann wird 5 ausgegeben."
+  },
+  {
+    cat:"Strings",
+    q:"Was passiert hier?",
+    code:'local text = "Start"\nprint(text)',
+    a:[
+      'Der Text Start wird ausgegeben.',
+      'Ein Spiel startet automatisch.',
+      'Es wird ein Button erstellt.',
+      'Der Code löscht den Text.'
+    ],
+    c:0,
+    hint:'"Start" ist hier nur ein Text.',
+    exp:'Der String "Start" wird in text gespeichert und dann ausgegeben.'
+  },
+  {
+    cat:"if",
+    q:"Welche Geschichte passt?",
+    code:"local alter = 12\nif alter >= 10 then\n  print(\"alt genug\")\nend",
+    a:[
+      'Weil 12 größer oder gleich 10 ist, wird "alt genug" ausgegeben.',
+      'Es wird nichts ausgegeben.',
+      'alter wird automatisch 10.',
+      'Ein Spieler wird gekickt.'
+    ],
+    c:0,
+    hint:"12 >= 10 ist wahr.",
+    exp:"Die Bedingung ist true, daher läuft print."
+  },
+  {
+    cat:"if",
+    q:"Was passiert hier?",
+    code:"local alter = 8\nif alter >= 10 then\n  print(\"alt genug\")\nend",
+    a:[
+      'Es wird nichts ausgegeben.',
+      'Es wird alt genug ausgegeben.',
+      'alter wird zu 10.',
+      'Die Zahl 8 wird automatisch gelöscht.'
+    ],
+    c:0,
+    hint:"8 >= 10 ist falsch.",
+    exp:"Die Bedingung ist false, daher wird der Code im if nicht ausgeführt."
+  },
+  {
+    cat:"if-else",
+    q:"Was passiert hier?",
+    code:"local hatSchluessel = false\nif hatSchluessel then\n  print(\"Tür auf\")\nelse\n  print(\"Tür bleibt zu\")\nend",
+    a:[
+      'Die Tür bleibt zu wird ausgegeben.',
+      'Die Tür geht auf.',
+      'Beides wird ausgegeben.',
+      'Es passiert nichts.'
+    ],
+    c:0,
+    hint:"false bedeutet: der erste Teil läuft nicht.",
+    exp:"Weil hatSchluessel false ist, läuft der else-Teil."
+  },
+  {
+    cat:"Booleans",
+    q:"Was passiert hier?",
+    code:"local lichtAn = true\nif lichtAn then\n  print(\"hell\")\nend",
+    a:[
+      'hell wird ausgegeben.',
+      'dunkel wird ausgegeben.',
+      'Das Licht im echten Zimmer geht an.',
+      'Es gibt einen Fehler.'
+    ],
+    c:0,
+    hint:"true bedeutet wahr.",
+    exp:"Wenn lichtAn true ist, wird hell ausgegeben."
+  },
+  {
+    cat:"Vergleich",
+    q:"Was passiert hier?",
+    code:"local leben = 0\nif leben == 0 then\n  print(\"Game Over\")\nend",
+    a:[
+      'Game Over wird ausgegeben.',
+      'leben wird auf 1 gesetzt.',
+      'Es wird gar nichts ausgegeben.',
+      'Der Spieler bekommt neues Leben.'
+    ],
+    c:0,
+    hint:"== bedeutet vergleichen.",
+    exp:"leben ist 0, also ist die Bedingung wahr."
+  },
+  {
+    cat:"for-Schleife",
+    q:"Welche Geschichte beschreibt den Code?",
+    code:'for i = 1, 3 do\n  print("Hallo")\nend',
+    a:[
+      'Hallo erscheint drei Mal im Output.',
+      'Hallo erscheint nur einmal.',
+      'Es wird ein Part namens Hallo erstellt.',
+      'Der Code läuft unendlich.'
+    ],
+    c:0,
+    hint:"Die Schleife läuft für 1, 2, 3.",
+    exp:'Der print-Befehl wird 3-mal ausgeführt.'
+  },
+  {
+    cat:"for-Schleife",
+    q:"Was passiert hier?",
+    code:"for i = 1, 3 do\n  print(i)\nend",
+    a:[
+      'Es werden 1, 2 und 3 ausgegeben.',
+      'Es wird nur 3 ausgegeben.',
+      'Es wird 0, 1, 2 ausgegeben.',
+      'Es passiert nichts.'
+    ],
+    c:0,
+    hint:"i zählt mit.",
+    exp:"Die Schleife zählt von 1 bis 3."
+  },
+  {
+    cat:"for-Schleife",
+    q:"Welche Geschichte passt?",
+    code:'for i = 1, 2 do\n  print("Spring")\nend',
+    a:[
+      'Spring wird zwei Mal ausgegeben.',
+      'Ein Spieler springt zwei Mal automatisch.',
+      'Es wird nur einmal etwas gezeigt.',
+      'Der Code macht einen Fehler.'
+    ],
+    c:0,
+    hint:"print gibt nur Text aus.",
+    exp:"Es wird nur das Wort Spring zweimal in den Output geschrieben."
+  },
+  {
+    cat:"for-Schleife",
+    q:"Was passiert hier?",
+    code:"for i = 3, 5 do\n  print(i)\nend",
+    a:[
+      'Es werden 3, 4 und 5 ausgegeben.',
+      'Es werden 1, 2 und 3 ausgegeben.',
+      'Es wird nur 5 ausgegeben.',
+      'Die Schleife läuft rückwärts.'
+    ],
+    c:0,
+    hint:"Start ist 3, Ende ist 5.",
+    exp:"Die Schleife zählt 3 → 4 → 5."
+  },
+  {
+    cat:"for-Schleife",
+    q:"Was beschreibt dieser Code?",
+    code:"for i = 1, 5, 2 do\n  print(i)\nend",
+    a:[
+      'Es werden 1, 3 und 5 ausgegeben.',
+      'Es werden 1, 2, 3, 4, 5 ausgegeben.',
+      'Es wird nur 2 ausgegeben.',
+      'Die Schleife läuft gar nicht.'
+    ],
+    c:0,
+    hint:"Schrittweite 2.",
+    exp:"Die Werte sind 1, dann 3, dann 5."
+  },
+  {
+    cat:"for-Schleife",
+    q:"Was passiert hier?",
+    code:"for i = 5, 1, -2 do\n  print(i)\nend",
+    a:[
+      'Es werden 5, 3 und 1 ausgegeben.',
+      'Es werden 1, 3 und 5 ausgegeben.',
+      'Es wird nur 5 ausgegeben.',
+      'Es gibt automatisch einen Fehler.'
+    ],
+    c:0,
+    hint:"-2 bedeutet runterzählen.",
+    exp:"Die Schleife läuft 5 → 3 → 1."
+  },
+  {
+    cat:"while",
+    q:"Welche Geschichte passt zu diesem Code?",
+    code:"local i = 1\nwhile i <= 3 do\n  print(i)\n  i = i + 1\nend",
+    a:[
+      'Es werden 1, 2 und 3 ausgegeben, dann stoppt es.',
+      'Es läuft unendlich weiter.',
+      'Es wird nur 1 ausgegeben.',
+      'Es wird nichts ausgegeben.'
+    ],
+    c:0,
+    hint:"i wird immer größer.",
+    exp:"Sobald i 4 ist, ist i <= 3 falsch und die Schleife endet."
+  },
+  {
+    cat:"while",
+    q:"Was passiert hier?",
+    code:'local x = 2\nwhile x > 0 do\n  print("go")\n  x = x - 1\nend',
+    a:[
+      'go wird zwei Mal ausgegeben.',
+      'go wird unendlich oft ausgegeben.',
+      'go wird gar nicht ausgegeben.',
+      'x wird als Text angezeigt.'
+    ],
+    c:0,
+    hint:"x startet bei 2 und wird kleiner.",
+    exp:"Bei x = 2 und x = 1 läuft der Code. Danach ist x = 0."
+  },
+  {
+    cat:"while",
+    q:"Welche Geschichte passt?",
+    code:'local offen = false\nwhile offen do\n  print("läuft")\nend',
+    a:[
+      'Es passiert nichts, weil offen false ist.',
+      'läuft wird unendlich oft ausgegeben.',
+      'offen wird automatisch true.',
+      'Es wird genau einmal läuft ausgegeben.'
+    ],
+    c:0,
+    hint:"while läuft nur solange die Bedingung wahr ist.",
+    exp:"Da offen von Anfang an false ist, startet die Schleife gar nicht."
+  },
+  {
+    cat:"while",
+    q:"Was passiert hier?",
+    code:'local energie = 3\nwhile energie > 0 do\n  print("arbeiten")\n  energie = energie - 1\nend\nprint("fertig")',
+    a:[
+      'arbeiten erscheint drei Mal, danach fertig.',
+      'fertig erscheint zuerst.',
+      'arbeiten erscheint unendlich oft.',
+      'Nur fertig erscheint.'
+    ],
+    c:0,
+    hint:"Erst die Schleife, danach der letzte print.",
+    exp:'Solange energie größer als 0 ist, läuft "arbeiten". Danach kommt "fertig".'
+  },
+  {
+    cat:"Endlosschleife",
+    q:"Welche Geschichte passt?",
+    code:'while true do\n  print("läuft")\nend',
+    a:[
+      'Der Code würde immer weiter laufen.',
+      'Er läuft nur einmal.',
+      'Er stoppt sofort.',
+      'Er erstellt automatisch eine GUI.'
+    ],
+    c:0,
+    hint:"true bleibt true.",
+    exp:"Ohne Abbruch oder Pause endet diese Schleife nicht."
+  },
+  {
+    cat:"repeat-until",
+    q:"Was passiert hier?",
+    code:'local x = 1\nrepeat\n  print(x)\n  x = x + 1\nuntil x == 4',
+    a:[
+      'Es werden 1, 2 und 3 ausgegeben.',
+      'Es werden 1, 2, 3 und 4 ausgegeben.',
+      'Es wird nur 4 ausgegeben.',
+      'Es passiert nichts.'
+    ],
+    c:0,
+    hint:"repeat prüft erst am Ende.",
+    exp:"Gedruckt werden 1, 2, 3. Danach wird x zu 4 und die Schleife endet."
+  },
+  {
+    cat:"repeat-until",
+    q:"Welche Geschichte passt?",
+    code:'repeat\n  print("Start")\nuntil true',
+    a:[
+      'Start wird genau einmal ausgegeben.',
+      'Start wird nie ausgegeben.',
+      'Start wird unendlich oft ausgegeben.',
+      'Es entsteht ein Fehler.'
+    ],
+    c:0,
+    hint:"repeat läuft mindestens einmal.",
+    exp:"Der Code läuft einmal, dann ist until true erfüllt."
+  },
+  {
+    cat:"repeat-until",
+    q:"Was beschreibt den Code am besten?",
+    code:'local fertig = false\nrepeat\n  print("noch nicht")\n  fertig = true\nuntil fertig == true',
+    a:[
+      'noch nicht wird einmal ausgegeben.',
+      'noch nicht wird nie ausgegeben.',
+      'noch nicht wird unendlich oft ausgegeben.',
+      'fertig bleibt false.'
+    ],
+    c:0,
+    hint:"In der Schleife wird fertig auf true gesetzt.",
+    exp:"Die Schleife läuft einmal, setzt fertig auf true und endet dann."
+  },
+  {
+    cat:"Strings verbinden",
+    q:"Was passiert hier?",
+    code:'local name = "Mia"\nprint("Hallo " .. name)',
+    a:[
+      'Im Output steht Hallo Mia.',
+      'Es werden zwei getrennte Zeilen ausgegeben.',
+      'name wird gelöscht.',
+      'Der Spieler wird umbenannt.'
+    ],
+    c:0,
+    hint:".. verbindet Texte.",
+    exp:'"Hallo " und name werden zu einem Text verbunden.'
+  },
+  {
+    cat:"Variablen ändern",
+    q:"Welche Geschichte passt?",
+    code:"local coins = 1\ncoins = coins + 1\nprint(coins)",
+    a:[
+      'Es wird 2 ausgegeben.',
+      'Es wird 1 ausgegeben.',
+      'coins wird zu 11.',
+      'Es passiert nichts.'
+    ],
+    c:0,
+    hint:"coins wird erhöht.",
+    exp:"Aus 1 wird 2."
+  },
+  {
+    cat:"Variablen ändern",
+    q:"Was passiert hier?",
+    code:"local leben = 3\nleben = leben - 1\nprint(leben)",
+    a:[
+      'Es wird 2 ausgegeben.',
+      'Es wird 3 ausgegeben.',
+      'Es wird -1 ausgegeben.',
+      'leben wird ein Text.'
+    ],
+    c:0,
+    hint:"1 wird abgezogen.",
+    exp:"3 minus 1 ergibt 2."
+  },
+  {
+    cat:"Mehrere Zeilen",
+    q:"Was passiert hier?",
+    code:'print("A")\nprint("B")',
+    a:[
+      'Erst A, dann B wird ausgegeben.',
+      'Nur B wird ausgegeben.',
+      'Nur A wird ausgegeben.',
+      'Es gibt einen Fehler, weil es zwei print gibt.'
+    ],
+    c:0,
+    hint:"Beide Zeilen werden ausgeführt.",
+    exp:"Der Code läuft von oben nach unten."
+  },
+  {
+    cat:"Reihenfolge",
+    q:"Welche Geschichte passt?",
+    code:'local x = "rot"\nprint(x)\nx = "blau"\nprint(x)',
+    a:[
+      'Erst rot, dann blau.',
+      'Erst blau, dann rot.',
+      'Nur blau.',
+      'Nur rot.'
+    ],
+    c:0,
+    hint:"Die Variable ändert ihren Wert.",
+    exp:"Zuerst enthält x rot, später blau."
+  },
+  {
+    cat:"if-else",
+    q:"Was passiert hier?",
+    code:'local tasteGedrueckt = true\nif tasteGedrueckt then\n  print("springen")\nelse\n  print("stehen")\nend',
+    a:[
+      'springen wird ausgegeben.',
+      'stehen wird ausgegeben.',
+      'Beides wird ausgegeben.',
+      'Es wird gar nichts ausgegeben.'
+    ],
+    c:0,
+    hint:"Der if-Teil läuft bei true.",
+    exp:'Weil tasteGedrueckt true ist, läuft "springen".'
+  },
+  {
+    cat:"if-else",
+    q:"Welche Geschichte passt?",
+    code:'local tasteGedrueckt = false\nif tasteGedrueckt then\n  print("springen")\nelse\n  print("stehen")\nend',
+    a:[
+      'stehen wird ausgegeben.',
+      'springen wird ausgegeben.',
+      'Beides wird ausgegeben.',
+      'Der Code stoppt.'
+    ],
+    c:0,
+    hint:"false führt zum else-Teil.",
+    exp:'Da die Bedingung false ist, läuft "stehen".'
+  },
+  {
+    cat:"Vergleich",
+    q:"Was passiert hier?",
+    code:'local farbe = "rot"\nif farbe == "rot" then\n  print("stop")\nend',
+    a:[
+      'stop wird ausgegeben.',
+      'farbe wird zu stop.',
+      'Es passiert nichts.',
+      'rot wird gelöscht.'
+    ],
+    c:0,
+    hint:"Die Texte sind gleich.",
+    exp:"farbe ist rot, also ist die Bedingung wahr."
+  },
+  {
+    cat:"Vergleich",
+    q:"Was passiert hier?",
+    code:'local farbe = "blau"\nif farbe == "rot" then\n  print("stop")\nend',
+    a:[
+      'Es wird nichts ausgegeben.',
+      'stop wird ausgegeben.',
+      'farbe wird rot.',
+      'Es gibt immer einen Fehler.'
+    ],
+    c:0,
+    hint:"blau ist nicht rot.",
+    exp:"Die Bedingung ist false."
+  },
+  {
+    cat:"Funktionen",
+    q:"Welche Geschichte passt?",
+    code:'local function SagHallo()\n  print("Hallo")\nend\nSagHallo()',
+    a:[
+      'Die Funktion wird aufgerufen und Hallo wird ausgegeben.',
+      'Die Funktion wird nur erstellt, aber nicht benutzt.',
+      'Es wird ein NPC erstellt.',
+      'Der Code läuft unendlich.'
+    ],
+    c:0,
+    hint:"Unten steht der Aufruf.",
+    exp:"Die Funktion SagHallo wird definiert und danach ausgeführt."
+  },
+  {
+    cat:"Funktionen",
+    q:"Was passiert hier?",
+    code:'local function Springen()\n  print("Jump")\nend',
+    a:[
+      'Die Funktion wird nur vorbereitet, aber noch nicht ausgeführt.',
+      'Jump wird sofort ausgegeben.',
+      'Ein echter Sprung passiert.',
+      'Der Code ist falsch.'
+    ],
+    c:0,
+    hint:"Eine Funktion läuft erst beim Aufruf.",
+    exp:"Hier wird die Funktion nur erstellt."
+  },
+  {
+    cat:"Funktionen",
+    q:"Welche Geschichte passt?",
+    code:'local function ZeigText()\n  print("Test")\nend\nZeigText()\nZeigText()',
+    a:[
+      'Test wird zwei Mal ausgegeben.',
+      'Test wird ein Mal ausgegeben.',
+      'Es gibt einen Fehler beim zweiten Mal.',
+      'Es passiert nichts.'
+    ],
+    c:0,
+    hint:"Die Funktion wird zweimal aufgerufen.",
+    exp:"Jeder Aufruf führt den Inhalt erneut aus."
+  },
+  {
+    cat:"wait",
+    q:"Was beschreibt diesen Code am besten?",
+    code:'print("Start")\nwait(1)\nprint("Ende")',
+    a:[
+      'Erst Start, dann nach einer kurzen Pause Ende.',
+      'Beides erscheint gleichzeitig.',
+      'Nur Ende erscheint.',
+      'Der Code stoppt für immer.'
+    ],
+    c:0,
+    hint:"wait macht eine Pause.",
+    exp:"Zwischen den beiden Ausgaben liegt eine Wartezeit."
+  },
+  {
+    cat:"wait",
+    q:"Was passiert hier?",
+    code:'for i = 1, 3 do\n  print("Blink")\n  wait(0.5)\nend',
+    a:[
+      'Blink erscheint drei Mal mit kleinen Pausen dazwischen.',
+      'Blink erscheint unendlich oft.',
+      'Blink erscheint nur einmal.',
+      'Es wird nichts angezeigt.'
+    ],
+    c:0,
+    hint:"Die Schleife läuft 3-mal.",
+    exp:"Jeder Durchgang zeigt Blink und wartet kurz."
+  },
+  {
+    cat:"typischer Fehler",
+    q:"Welche Geschichte passt?",
+    code:"local i = 1\nwhile i <= 3 do\n  print(i)\nend",
+    a:[
+      'Die Schleife würde unendlich laufen, weil i nie verändert wird.',
+      'Es werden 1, 2, 3 ausgegeben und dann stoppt es.',
+      'Es wird gar nichts ausgegeben.',
+      'Es wird automatisch repariert.'
+    ],
+    c:0,
+    hint:"i bleibt immer 1.",
+    exp:"Ohne i = i + 1 bleibt die Bedingung immer wahr."
+  },
+  {
+    cat:"typischer Fehler",
+    q:"Was ist die Geschichte hinter diesem Code?",
+    code:'for i = 1, 3 do\n  print("Hi")',
+    a:[
+      'Der Code ist unvollständig, weil end fehlt.',
+      'Hi erscheint drei Mal.',
+      'Es ist eine gültige while-Schleife.',
+      'Es wird automatisch korrigiert.'
+    ],
+    c:0,
+    hint:"Schleifen brauchen ein Ende.",
+    exp:"In Luau braucht eine for-Schleife ein end."
+  },
+  {
+    cat:"Roblox-Objekte",
+    q:"Was passiert hier wahrscheinlich?",
+    code:'local part = workspace.Block\nprint(part.Name)',
+    a:[
+      'Der Name des Parts Block wird ausgegeben.',
+      'Der Part wird gelöscht.',
+      'Ein neuer Part wird erstellt.',
+      'workspace wird geleert.'
+    ],
+    c:0,
+    hint:".Name liest den Namen.",
+    exp:"Der Code greift auf ein Objekt zu und gibt seinen Namen aus."
+  },
+  {
+    cat:"Roblox-Objekte",
+    q:"Welche Geschichte passt?",
+    code:'workspace.Part.Transparency = 1',
+    a:[
+      'Der Part wird unsichtbar gemacht.',
+      'Der Part wird größer.',
+      'Der Part springt.',
+      'Der Part wird rot.'
+    ],
+    c:0,
+    hint:"Transparency = Durchsichtigkeit.",
+    exp:"1 bedeutet hier ganz durchsichtig."
+  },
+  {
+    cat:"Roblox-Objekte",
+    q:"Was passiert hier?",
+    code:'workspace.Part.Transparency = 0',
+    a:[
+      'Der Part ist sichtbar.',
+      'Der Part verschwindet.',
+      'Der Part wird zerstört.',
+      'Es wird etwas im Output geschrieben.'
+    ],
+    c:0,
+    hint:"0 bedeutet nicht durchsichtig.",
+    exp:"Der Part bleibt sichtbar."
+  },
+  {
+    cat:"Roblox-Objekte",
+    q:"Welche Geschichte passt zu diesem Code?",
+    code:'workspace.Part.BrickColor = BrickColor.new("Bright red")',
+    a:[
+      'Der Part wird rot gefärbt.',
+      'Der Part verschwindet.',
+      'Der Part bewegt sich.',
+      'Der Spieler bekommt Schaden.'
+    ],
+    c:0,
+    hint:"BrickColor ändert die Farbe.",
+    exp:"Die Eigenschaft BrickColor wird auf ein Rot gesetzt."
+  },
+  {
+    cat:"Roblox-Objekte",
+    q:"Was passiert hier?",
+    code:'workspace.Part.Anchored = true',
+    a:[
+      'Der Part wird fest verankert und fällt nicht runter.',
+      'Der Part wird gelöscht.',
+      'Der Part wird durchsichtig.',
+      'Der Part wird weich.'
+    ],
+    c:0,
+    hint:"Anchored heißt fest.",
+    exp:"Ein verankerter Part bewegt sich nicht einfach durch Physik."
+  },
+  {
+    cat:"Roblox-Objekte",
+    q:"Was beschreibt den Code am besten?",
+    code:'workspace.Part.CanCollide = false',
+    a:[
+      'Man kann wahrscheinlich durch den Part durchgehen.',
+      'Der Part wird rot.',
+      'Der Part verschwindet vollständig.',
+      'Der Part wird größer.'
+    ],
+    c:0,
+    hint:"CanCollide betrifft Zusammenstoßen.",
+    exp:"Ohne Kollision kann man oft hindurchlaufen."
+  },
+  {
+    cat:"Position",
+    q:"Welche Geschichte passt?",
+    code:'workspace.Part.Position = Vector3.new(0, 10, 0)',
+    a:[
+      'Der Part wird an eine neue Position gesetzt.',
+      'Der Part bekommt 10 Leben.',
+      'Der Part wird 10-mal kopiert.',
+      'Es wird nur eine Zahl ausgegeben.'
+    ],
+    c:0,
+    hint:"Position legt den Ort fest.",
+    exp:"Vector3.new(...) beschreibt einen Punkt im Raum."
+  },
+  {
+    cat:"Größe",
+    q:"Was passiert hier?",
+    code:'workspace.Part.Size = Vector3.new(4, 1, 4)',
+    a:[
+      'Die Größe des Parts wird geändert.',
+      'Der Part wird bewegt.',
+      'Der Part wird gelöscht.',
+      'Es wird Text angezeigt.'
+    ],
+    c:0,
+    hint:"Size = Größe.",
+    exp:"Vector3.new(4,1,4) setzt Breite, Höhe und Tiefe."
+  },
+  {
+    cat:"Touched",
+    q:"Welche Geschichte passt am besten?",
+    code:'workspace.Part.Touched:Connect(function()\n  print("berührt")\nend)',
+    a:[
+      'Wenn etwas den Part berührt, wird berührt ausgegeben.',
+      'berührt wird sofort beim Start ausgegeben.',
+      'Der Part berührt sich selbst.',
+      'Es passiert nie etwas.'
+    ],
+    c:0,
+    hint:"Touched reagiert auf Berührung.",
+    exp:"Die Funktion läuft erst dann, wenn der Part berührt wird."
+  },
+  {
+    cat:"Touched",
+    q:"Was beschreibt diesen Code?",
+    code:'workspace.Part.Touched:Connect(function(hit)\n  print(hit.Name)\nend)',
+    a:[
+      'Beim Berühren wird der Name des berührenden Objekts ausgegeben.',
+      'Der Part bekommt einen neuen Namen.',
+      'Der Spieler wird umbenannt.',
+      'hit wird gelöscht.'
+    ],
+    c:0,
+    hint:"hit ist das Objekt, das berührt hat.",
+    exp:"Der Code liest den Namen des Objekts aus, das den Part berührt."
+  },
+  {
+    cat:"Bedingung mit Berührung",
+    q:"Was passiert hier wahrscheinlich?",
+    code:'workspace.Part.Touched:Connect(function(hit)\n  if hit.Name == "Ball" then\n    print("Tor")\n  end\nend)',
+    a:[
+      'Tor wird nur ausgegeben, wenn das berührende Objekt Ball heißt.',
+      'Tor wird immer ausgegeben.',
+      'Ball wird umbenannt in Tor.',
+      'Der Part verschwindet.'
+    ],
+    c:0,
+    hint:'Der if-Teil prüft auf den Namen "Ball".',
+    exp:'Nur bei einem Objekt namens Ball ist die Bedingung wahr.'
+  },
+  {
+    cat:"Spieler / Humanoid",
+    q:"Welche Geschichte passt?",
+    code:'local hum = game.Players.LocalPlayer.Character:FindFirstChild("Humanoid")\nif hum then\n  print("Humanoid gefunden")\nend',
+    a:[
+      'Wenn ein Humanoid gefunden wird, erscheint die Meldung.',
+      'Der Humanoid wird erstellt.',
+      'Der Spieler wird gelöscht.',
+      'Es wird immer ein Fehler geben.'
+    ],
+    c:0,
+    hint:"if hum bedeutet: nur wenn etwas gefunden wurde.",
+    exp:"FindFirstChild sucht nach einem Objekt. Wenn es existiert, läuft der Code."
+  },
+  {
+    cat:"Einfaches Lesen",
+    q:"Was passiert hier?",
+    code:'local status = "offen"\nprint("Die Tür ist " .. status)',
+    a:[
+      'Es wird Die Tür ist offen ausgegeben.',
+      'Die Tür im Spiel geht wirklich auf.',
+      'status wird gelöscht.',
+      'Es wird nur offen ausgegeben.'
+    ],
+    c:0,
+    hint:"Texte werden verbunden.",
+    exp:'Der Text "Die Tür ist " und der Wert von status werden zusammen ausgegeben.'
+  },
+  {
+    cat:"Einfaches Lesen",
+    q:"Welche Geschichte passt?",
+    code:"local temperatur = 30\nif temperatur > 25 then\n  print(\"heiß\")\nelse\n  print(\"kalt\")\nend",
+    a:[
+      'heiß wird ausgegeben.',
+      'kalt wird ausgegeben.',
+      'Beides wird ausgegeben.',
+      'temperatur wird 25.'
+    ],
+    c:0,
+    hint:"30 ist größer als 25.",
+    exp:"Die Bedingung ist wahr, also läuft der if-Teil."
+  },
+  {
+    cat:"Einfaches Lesen",
+    q:"Was passiert hier?",
+    code:"local licht = false\nif not licht then\n  print(\"dunkel\")\nend",
+    a:[
+      'dunkel wird ausgegeben.',
+      'Es wird nichts ausgegeben.',
+      'licht wird true.',
+      'not löscht die Variable.'
+    ],
+    c:0,
+    hint:"not false wird zu true.",
+    exp:"Weil licht false ist, ist not licht wahr."
+  },
+  {
+    cat:"Mini-Geschichte",
+    q:"Welche Geschichte beschreibt den Code am besten?",
+    code:'local schatzGefunden = true\nif schatzGefunden then\n  print("Du hast gewonnen!")\nend',
+    a:[
+      'Wenn der Schatz gefunden ist, erscheint eine Gewinnmeldung.',
+      'Der Schatz wird versteckt.',
+      'Der Spieler verliert sofort.',
+      'Es werden Münzen erzeugt.'
+    ],
+    c:0,
+    hint:"Die Variable sagt schon viel.",
+    exp:"Der Code prüft, ob der Schatz gefunden wurde."
+  },
+  {
+    cat:"Mini-Geschichte",
+    q:"Was passiert hier?",
+    code:'local wasser = 0\nif wasser == 0 then\n  print("leer")\nelse\n  print("voll")\nend',
+    a:[
+      'leer wird ausgegeben.',
+      'voll wird ausgegeben.',
+      'Beides wird ausgegeben.',
+      'wasser wird aufgefüllt.'
+    ],
+    c:0,
+    hint:"wasser ist 0.",
+    exp:"Darum ist die erste Bedingung wahr."
+  },
+  {
+    cat:"Mini-Geschichte",
+    q:"Welche Geschichte passt?",
+    code:'for i = 1, 4 do\n  print("Coin gesammelt")\nend',
+    a:[
+      'Die Meldung Coin gesammelt erscheint vier Mal.',
+      'Es werden wirklich 4 Coins erzeugt.',
+      'Es wird nur ein Coin gesammelt.',
+      'Der Code läuft nie.'
+    ],
+    c:0,
+    hint:"print ist nur Textausgabe.",
+    exp:"Hier wird nur viermal derselbe Text ausgegeben."
+  },
+  {
+    cat:"Mini-Geschichte",
+    q:"Was passiert hier?",
+    code:'local offen = true\nif offen then\n  print("Die Kiste ist offen")\nelse\n  print("Die Kiste ist zu")\nend',
+    a:[
+      'Die Kiste ist offen wird ausgegeben.',
+      'Die Kiste ist zu wird ausgegeben.',
+      'Beides wird ausgegeben.',
+      'Es passiert nichts.'
+    ],
+    c:0,
+    hint:"offen ist true.",
+    exp:"Darum läuft der erste Teil."
+  },
+  {
+    cat:"Mini-Geschichte",
+    q:"Welche Geschichte passt?",
+    code:'local schritte = 1\nrepeat\n  print("Schritt")\n  schritte = schritte + 1\nuntil schritte == 3',
+    a:[
+      'Schritt wird zwei Mal ausgegeben.',
+      'Schritt wird drei Mal ausgegeben.',
+      'Schritt wird gar nicht ausgegeben.',
+      'Die Schleife läuft unendlich.'
+    ],
+    c:0,
+    hint:"Start bei 1, Ende bei 3.",
+    exp:"Gedruckt wird bei schritte = 1 und 2."
+  },
+  {
+    cat:"Code lesen",
+    q:"Was beschreibt diesen Code am besten?",
+    code:'local level = 2\nlevel = level + 3\nprint("Level: " .. level)',
+    a:[
+      'Am Ende wird Level: 5 ausgegeben.',
+      'Am Ende wird Level: 2 ausgegeben.',
+      'Es wird ein neues Spiellevel gebaut.',
+      'level wird zu einem Fehler.'
+    ],
+    c:0,
+    hint:"2 + 3 = 5.",
+    exp:'level wird erhöht und dann zusammen mit Text ausgegeben.'
+  },
+  {
+    cat:"Code lesen",
+    q:"Welche Geschichte passt?",
+    code:'local sichtbar = true\nworkspace.Part.Transparency = 0\nif sichtbar == false then\n  workspace.Part.Transparency = 1\nend',
+    a:[
+      'Der Part bleibt sichtbar.',
+      'Der Part wird unsichtbar.',
+      'Der Part wechselt ständig die Sichtbarkeit.',
+      'Es wird Text im Output angezeigt.'
+    ],
+    c:0,
+    hint:"sichtbar ist true, also läuft das if nicht.",
+    exp:"Transparency bleibt auf 0."
+  },
+  {
+    cat:"Code lesen",
+    q:"Was passiert hier?",
+    code:'local sichtbar = false\nworkspace.Part.Transparency = 0\nif sichtbar == false then\n  workspace.Part.Transparency = 1\nend',
+    a:[
+      'Der Part wird unsichtbar gemacht.',
+      'Der Part bleibt sichtbar.',
+      'Der Part wird rot.',
+      'Es wird ein Fehler erzeugt.'
+    ],
+    c:0,
+    hint:"Jetzt ist sichtbar == false wahr.",
+    exp:"Darum wird Transparency auf 1 gesetzt."
+  },
+  {
+    cat:"Code lesen",
+    q:"Welche Geschichte passt?",
+    code:'local count = 1\nfor i = 1, 3 do\n  count = count + 1\nend\nprint(count)',
+    a:[
+      'Am Ende wird 4 ausgegeben.',
+      'Am Ende wird 3 ausgegeben.',
+      'Am Ende wird 1 ausgegeben.',
+      'Es passiert nichts.'
+    ],
+    c:0,
+    hint:"count startet bei 1 und wird 3-mal erhöht.",
+    exp:"1 → 2 → 3 → 4"
+  },
+  {
+    cat:"Code lesen",
+    q:"Was passiert hier?",
+    code:'local fertig = false\nif fertig then\n  print("Ende")\nelse\n  print("Noch nicht")\nend',
+    a:[
+      'Noch nicht wird ausgegeben.',
+      'Ende wird ausgegeben.',
+      'Beides wird ausgegeben.',
+      'Es passiert gar nichts.'
+    ],
+    c:0,
+    hint:"fertig ist false.",
+    exp:"Deshalb läuft der else-Teil."
+  },
+  {
+    cat:"Code lesen",
+    q:"Welche Geschichte beschreibt den Code?",
+    code:'print("1")\nwait(0.5)\nprint("2")\nwait(0.5)\nprint("3")',
+    a:[
+      'Die Zahlen 1, 2, 3 erscheinen nacheinander mit kleinen Pausen.',
+      'Alle Zahlen erscheinen gleichzeitig.',
+      'Nur die 3 erscheint.',
+      'Es wird rückwärts gezählt.'
+    ],
+    c:0,
+    hint:"Der Code läuft Zeile für Zeile.",
+    exp:"Zwischen den Ausgaben wird jeweils kurz gewartet."
+  }
+];
+
+/* ===== Quiz-Logik ===== */
+let idx = 0;
+let score = 0;
+let done = false;
+let currentCorrect = 0;
+let hintVisible = false;
+let questionOrder = [];
+
+const qEl = document.getElementById("question");
+const aEl = document.getElementById("answers");
+const fEl = document.getElementById("feedback");
+const eEl = document.getElementById("explain");
+const cEl = document.getElementById("category");
+const sEl = document.getElementById("score");
+const pEl = document.getElementById("progress");
+const codeBox = document.getElementById("code");
+const codeText = document.getElementById("codeText");
+const hintBtn = document.getElementById("hintBtn");
+const hintEl = document.getElementById("hint");
+const resultBox = document.getElementById("resultBox");
+
+function shuffle(arr){
+  const a = arr.slice();
+  for(let i = a.length - 1; i > 0; i--){
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function makeNewRound(){
+  questionOrder = shuffle([...Array(questions.length).keys()]);
+  idx = 0;
+}
+
+function show(){
+  const realIndex = questionOrder[idx];
+  const q = questions[realIndex];
+
+  cEl.textContent = "Thema: " + q.cat;
+  qEl.textContent = q.q;
+
+  if(q.code && q.code.trim() !== ""){
+    codeBox.style.display = "block";
+    codeText.textContent = q.code;
+  } else {
+    codeBox.style.display = "none";
+    codeText.textContent = "";
+  }
+
+  hintVisible = false;
+  if(q.hint){
+    hintBtn.style.display = "inline-block";
+    hintBtn.textContent = "Hinweis anzeigen";
+    hintEl.style.display = "none";
+    hintEl.textContent = q.hint;
+  } else {
+    hintBtn.style.display = "none";
+    hintEl.style.display = "none";
+    hintEl.textContent = "";
+  }
+
+  aEl.innerHTML = "";
+  fEl.textContent = "";
+  eEl.textContent = "";
+  done = false;
+  resultBox.style.display = "none";
+
+  const order = shuffle([0,1,2,3]);
+  currentCorrect = order.indexOf(q.c);
+
+  order.forEach((orig, shown) => {
+    const b = document.createElement("div");
+    b.className = "answer";
+    b.textContent = q.a[orig];
+    b.onclick = () => answer(shown, b);
+    aEl.appendChild(b);
+  });
+
+  pEl.textContent = `Frage ${idx + 1} von ${questions.length}`;
+  sEl.textContent = "Punkte: " + score;
+}
+
+function answer(n, b){
+  if(done) return;
+  done = true;
+
+  [...aEl.children].forEach((x, j) => {
+    x.classList.add("disabled");
+    if(j === currentCorrect) x.classList.add("correct");
+  });
+
+  const realIndex = questionOrder[idx];
+  const q = questions[realIndex];
+
+  if(n === currentCorrect){
+    score++;
+    fEl.textContent = "Richtig!";
+  } else {
+    b.classList.add("wrong");
+    fEl.textContent = "Falsch.";
+  }
+
+  if(q.exp) eEl.textContent = q.exp;
+  sEl.textContent = "Punkte: " + score;
+
+  if(idx === questions.length - 1){
+    resultBox.style.display = "block";
+    resultBox.innerHTML =
+      "<b>Quiz fertig.</b><br>" +
+      "Du hast " + score + " von " + questions.length + " Punkten erreicht.<br>" +
+      "Mit Klick auf <b>Nächste Frage</b> startet eine neue gemischte Runde.";
+  }
+}
+
+function next(){
+  idx++;
+  if(idx >= questions.length){
+    score = 0;
+    makeNewRound();
+  }
+  show();
+}
+
+hintBtn.onclick = () => {
+  if(!hintEl.textContent) return;
+  hintVisible = !hintVisible;
+  hintEl.style.display = hintVisible ? "block" : "none";
+  hintBtn.textContent = hintVisible ? "Hinweis ausblenden" : "Hinweis anzeigen";
+};
+
+makeNewRound();
+show();
+</script>
+</body>
+</html>
